@@ -5,10 +5,12 @@ const pool = mysql.createPool({
   port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || "root",
   password: process.env.DB_PASSWORD || "",
-  database: process.env.DB_NAME || "taskmate",
+  database: process.env.DB_NAME || "mini_task_management",
   waitForConnections: true,
   connectionLimit: 10,
-  namedPlaceholders: true
+  // Return DATE columns as "YYYY-MM-DD" strings instead of JS Date objects,
+  // which would shift by timezone when serialised to JSON.
+  dateStrings: true
 });
 
 module.exports = pool;

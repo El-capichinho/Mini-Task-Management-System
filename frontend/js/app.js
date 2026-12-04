@@ -19,17 +19,17 @@ const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="no
 // ---------- Data ----------
 const members=["Carol Davis","Bob Smith","Alice Johnson","Frank Miller","Emma Brown","David Wilson"];
 const hues=["#4d7c0f","#475569","#4338ca","#78716c","#7c3aed","#0f766e"];
-const STATUS=["To Do","In Progress","Completed"];
+const STATUS=["Pending","In Progress","Completed"];
 const state={view:"tasks",q:"",page:1,per:6,nextId:20,tasks:[
  {id:1,who:"Carol Davis",title:"Bug fixes for login",desc:"Fix critical bugs in the user authentication system",pri:"High",due:"2025-09-29",st:"Completed"},
  {id:2,who:"Bob Smith",title:"User interface testing",desc:"Test all user interface components for functionality",pri:"Low",due:"2025-10-01",st:"Completed"},
- {id:3,who:"Alice Johnson",title:"Performance optimization",desc:"Optimize application performance and loading times",pri:"Medium",due:"2025-10-20",st:"To Do"},
- {id:4,who:"Frank Miller",title:"Security audit",desc:"Conduct comprehensive security review of the application",pri:"Critical",due:"2025-09-30",st:"To Do"},
+ {id:3,who:"Alice Johnson",title:"Performance optimization",desc:"Optimize application performance and loading times",pri:"Medium",due:"2025-10-20",st:"Pending"},
+ {id:4,who:"Frank Miller",title:"Security audit",desc:"Conduct comprehensive security review of the application",pri:"Critical",due:"2025-09-30",st:"Pending"},
  {id:5,who:"Emma Brown",title:"Implement responsive design",desc:"Make the application mobile-friendly and responsive",pri:"Low",due:"2025-11-01",st:"In Progress"},
- {id:6,who:"David Wilson",title:"Write API documentation",desc:"Document all API endpoints with examples and usage",pri:"Medium",due:"2025-10-15",st:"To Do"},
+ {id:6,who:"David Wilson",title:"Write API documentation",desc:"Document all API endpoints with examples and usage",pri:"Medium",due:"2025-10-15",st:"Pending"},
  {id:7,who:"Carol Davis",title:"Database backup script",desc:"Automate nightly backups and test restore procedure",pri:"High",due:"2025-11-10",st:"In Progress"},
- {id:8,who:"Bob Smith",title:"Set up CI pipeline",desc:"Run tests and linting on every pull request",pri:"Medium",due:"2025-11-12",st:"To Do"},
- {id:9,who:"Emma Brown",title:"Design onboarding flow",desc:"Sketch the first-run experience for new members",pri:"Low",due:"2025-11-20",st:"To Do"},
+ {id:8,who:"Bob Smith",title:"Set up CI pipeline",desc:"Run tests and linting on every pull request",pri:"Medium",due:"2025-11-12",st:"Pending"},
+ {id:9,who:"Emma Brown",title:"Design onboarding flow",desc:"Sketch the first-run experience for new members",pri:"Low",due:"2025-11-20",st:"Pending"},
  {id:10,who:"Alice Johnson",title:"Fix email notifications",desc:"Notifications are sent twice when a task is reassigned",pri:"High",due:"2025-10-05",st:"Completed"}
 ]};
 
@@ -39,7 +39,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const fmt=d=>new Date(d+"T00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const init=n=>n.split(" ").map(w=>w[0]).join("");
 const avatar=n=>`<span class="av" style="background:${hues[members.indexOf(n)%hues.length]}">${init(n)}</span>`;
-const sIcon={"Completed":"check","In Progress":"play","To Do":"clock"};
+const sIcon={"Completed":"check","In Progress":"play","Pending":"clock"};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2200)}
 
 // ---------- Static chrome ----------
