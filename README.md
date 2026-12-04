@@ -1,4 +1,4 @@
-# Mini-Task-Management-System
+# StayPulse
 A mini task management system built collaboratively using HTML, CSS, JavaScript, Node.js, Express and MySQL.
 
 ## Project structure

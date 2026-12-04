@@ -1,15 +1,69 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>TaskMate</title>
-    <link rel="stylesheet" href="css/style.css">
-  </head>
-  <body>
-    <main id="app">
-      <h1>TaskMate</h1>
-    </main>
-    <script src="js/app.js" defer></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StayPulse | Tasks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,wght@0,400;0,500;0,600;1,400&family=Orbitron:wght@600;800&family=Bricolage+Grotesque:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="locked">
+<div id="splash" role="status" aria-label="Loading StayPulse">
+  <canvas id="flow" aria-hidden="true"></canvas>
+  <div id="sp-type" aria-hidden="true">StayPulse</div>
+</div>
+<section id="login" aria-label="Login or sign up">
+  <div class="auth-card" id="authCard">
+    <ul class="card-nav">
+      <li><button type="button" class="signin-btn active" aria-label="Login" data-mode="signin"><img src="The Lum Hotel Los Angeles😎.jpg" alt="" class="nav-icon"><span>login</span></button></li>
+      <li><button type="button" class="signup-btn" aria-label="Sign up" data-mode="signup"><img src="Student_com.jpg" alt="" class="nav-icon nav-video"><span>sign up</span></button></li>
+      <span class="active-bar"></span>
+    </ul>
+    <div class="card-hero">
+      <div class="card-hero-bg"></div>
+      <div class="card-hero-inner">
+        <div class="card-hero-content active"><h2>Welcome back</h2><h3>Please enter your credentials</h3></div>
+        <div class="card-hero-content"><h2>Join us today</h2><h3>Creating an account is quick</h3></div>
+      </div>
+    </div>
+    <div class="card-form">
+      <div class="forms">
+        <div class="form-panel sign-in" id="signin-form">
+          <h2>Login</h2>
+          <input id="si-email" type="email" placeholder="Email" aria-label="Email" autocomplete="username">
+          <input id="si-pass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password">
+          <button type="button" class="forgot" data-forgot="si-email">Forgot password?</button>
+          <p class="auth-err" id="si-err" role="alert"></p>
+          <button type="button" id="signin-btn">Login</button>
+        </div>
+        <div class="form-panel sign-up" id="signup-form">
+          <h2>Sign Up</h2>
+          <input id="su-name" type="text" placeholder="Full Name" aria-label="Full name" autocomplete="name">
+          <input id="su-email" type="email" placeholder="Email" aria-label="Email" autocomplete="email">
+          <input id="su-pass" type="password" placeholder="Password" aria-label="Password" autocomplete="new-password">
+          <button type="button" class="forgot" data-forgot="su-email">Forgot password?</button>
+          <p class="auth-err" id="su-err" role="alert"></p>
+          <button type="button" id="signup-btn">Create Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<aside>
+  <div class="logo"><img src="assets/StayPulse-logo.png" alt="StayPulse"></div>
+  <nav aria-label="Main">
+    <button class="nav" data-view="home"></button>
+    <button class="nav on" data-view="tasks"></button>
+    <button class="nav" data-view="members"></button>
+  </nav>
+  <div class="filler"></div>
+  <button class="nav signout" id="out"></button>
+</aside>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+
+<script src="js/app.js" defer></script>
+</body>
 </html>
