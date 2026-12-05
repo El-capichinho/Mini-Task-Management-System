@@ -1,6 +1,6 @@
 # Project Requirements
 
-TaskMate is a mini task management system built with HTML, CSS, and JavaScript on the frontend and Node.js, Express, and MySQL on the backend.
+StayPulse is a mini task management system built with HTML, CSS, and JavaScript on the frontend and Node.js, Express, and MySQL on the backend.
 
 ## Initial scope
 

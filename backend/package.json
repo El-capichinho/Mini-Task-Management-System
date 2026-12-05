@@ -1,8 +1,8 @@
 {
-  "name": "taskmate-mini-project-backend",
+  "name": "staypulse-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "Backend for the TaskMate mini task management system",
+  "description": "Backend for the StayPulse mini task management system",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
