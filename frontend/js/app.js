@@ -203,6 +203,19 @@ async function submitAuth(btn,errEl,path,body,msg){
   catch(e){errEl.textContent=e.message;setToken(null)}
   finally{btn.disabled=false}
 }
+async function submitRegistration(btn,errEl,body){
+  if(btn.disabled)return;
+  btn.disabled=true;errEl.textContent="";
+  try{
+    await api("/auth/register",{method:"POST",body});
+    $("#si-email").value=body.email;
+    $("#si-pass").value="";
+    $("#su-pass").value="";
+    setMode(false);
+    $("#si-err").textContent="Account created. Please log in.";
+  }catch(e){errEl.textContent=e.message}
+  finally{btn.disabled=false}
+}
 function doSignin(){
   const email=$("#si-email").value.trim(),pass=$("#si-pass").value,err=$("#si-err");
   if(!email)return err.textContent="Enter your email.";
@@ -214,7 +227,7 @@ function doSignup(){
   if(!name)return err.textContent="Enter your full name.";
   if(!email)return err.textContent="Enter your email.";
   if(pass.length<8)return err.textContent="Password must be at least 8 characters.";
-  submitAuth($("#signup-btn"),err,"/auth/register",{fullName:name,email,password:pass},u=>"Welcome to StayPulse, "+u.fullName.split(" ")[0]);
+  submitRegistration($("#signup-btn"),err,{fullName:name,email,password:pass});
 }
 // click + Enter (not form "submit", which some previews block)
 $("#signin-btn").addEventListener("click",doSignin);
