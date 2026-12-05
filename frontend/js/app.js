@@ -15,31 +15,44 @@ const P={
  right:'<path d="M5 12h14M13 6l6 6-6 6"/>'
 };
 const ic=(n,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
-
-// ---------- Data ----------
-const members=["Carol Davis","Bob Smith","Alice Johnson","Frank Miller","Emma Brown","David Wilson"];
+// ---------- Data (loaded from the API) ----------
 const hues=["#4d7c0f","#475569","#4338ca","#78716c","#7c3aed","#0f766e"];
-const STATUS=["Pending","In Progress","Completed"];
-const state={view:"tasks",q:"",page:1,per:6,nextId:20,tasks:[
- {id:1,who:"Carol Davis",title:"Bug fixes for login",desc:"Fix critical bugs in the user authentication system",pri:"High",due:"2025-09-29",st:"Completed"},
- {id:2,who:"Bob Smith",title:"User interface testing",desc:"Test all user interface components for functionality",pri:"Low",due:"2025-10-01",st:"Completed"},
- {id:3,who:"Alice Johnson",title:"Performance optimization",desc:"Optimize application performance and loading times",pri:"Medium",due:"2025-10-20",st:"Pending"},
- {id:4,who:"Frank Miller",title:"Security audit",desc:"Conduct comprehensive security review of the application",pri:"Critical",due:"2025-09-30",st:"Pending"},
- {id:5,who:"Emma Brown",title:"Implement responsive design",desc:"Make the application mobile-friendly and responsive",pri:"Low",due:"2025-11-01",st:"In Progress"},
- {id:6,who:"David Wilson",title:"Write API documentation",desc:"Document all API endpoints with examples and usage",pri:"Medium",due:"2025-10-15",st:"Pending"},
- {id:7,who:"Carol Davis",title:"Database backup script",desc:"Automate nightly backups and test restore procedure",pri:"High",due:"2025-11-10",st:"In Progress"},
- {id:8,who:"Bob Smith",title:"Set up CI pipeline",desc:"Run tests and linting on every pull request",pri:"Medium",due:"2025-11-12",st:"Pending"},
- {id:9,who:"Emma Brown",title:"Design onboarding flow",desc:"Sketch the first-run experience for new members",pri:"Low",due:"2025-11-20",st:"Pending"},
- {id:10,who:"Alice Johnson",title:"Fix email notifications",desc:"Notifications are sent twice when a task is reassigned",pri:"High",due:"2025-10-05",st:"Completed"}
-]};
+const STATUS=["To Do","In Progress","Completed"];
+let members=[];      // member names (used for avatar colours)
+let memberList=[];   // [{id, fullName, taskCount}]
+let me=null;         // logged-in user {id, fullName, email}
+const state={view:"tasks",q:"",page:1,per:6,tasks:[]};
+
+// ---------- API ----------
+const TOKEN_KEY="staypulse-token";
+const getToken=()=>{try{return localStorage.getItem(TOKEN_KEY)}catch(e){return null}};
+const setToken=v=>{try{v?localStorage.setItem(TOKEN_KEY,v):localStorage.removeItem(TOKEN_KEY)}catch(e){}};
+async function api(path,{method="GET",body}={}){
+  const headers={"Content-Type":"application/json"};
+  if(getToken())headers.Authorization="Bearer "+getToken();
+  let res;
+  try{res=await fetch("/api"+path,{method,headers,body:body?JSON.stringify(body):undefined})}
+  catch(e){throw new Error("Cannot reach the server. Is the backend running?")}
+  const data=res.status===204?null:await res.json().catch(()=>({}));
+  if(res.status===401&&!path.startsWith("/auth/login")&&!path.startsWith("/auth/register"))expireSession();
+  if(!res.ok)throw new Error((data&&data.error)||"Something went wrong.");
+  return data;
+}
+// API task -> the shape the existing views already use
+const fromApi=t=>({id:t.id,who:t.assignedMember||"Unassigned",whoId:t.assignedTo,title:t.title,desc:t.description||"",pri:t.priority,due:t.dueDate||"",st:t.status==="Pending"?"To Do":t.status,by:t.createdBy});
+async function loadData(){
+  const [m,t]=await Promise.all([api("/members"),api("/tasks")]);
+  memberList=m;members=m.map(x=>x.fullName);state.tasks=t.map(fromApi);
+}
+function expireSession(){setToken(null);me=null;state.tasks=[];lock(true);toast("Session expired. Please log in again.")}
 
 // ---------- Helpers ----------
 const $=(s,r=document)=>r.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=d=>new Date(d+"T00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const init=n=>n.split(" ").map(w=>w[0]).join("");
-const avatar=n=>`<span class="av" style="background:${hues[members.indexOf(n)%hues.length]}">${init(n)}</span>`;
-const sIcon={"Completed":"check","In Progress":"play","Pending":"clock"};
+const avatar=n=>`<span class="av" style="background:${hues[Math.max(0,members.indexOf(n))%hues.length]}">${init(n)}</span>`;
+const sIcon={"Completed":"check","In Progress":"play","To Do":"clock"};
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove("show"),2200)}
 
 // ---------- Static chrome ----------
@@ -74,7 +87,7 @@ function homeView(){
   $("#main").innerHTML=`<h1>Home</h1><div class="stats"><div class="stat"><b>${state.tasks.length}</b><span>Total tasks</span></div><div class="stat"><b>${c("To Do")}</b><span>To do</span></div><div class="stat"><b>${c("In Progress")}</b><span>In progress</span></div><div class="stat"><b>${c("Completed")}</b><span>Completed</span></div></div>`;
 }
 function membersView(){
-  $("#main").innerHTML=`<h1>Members</h1>`+members.map(m=>`<div class="mem">${avatar(m)}${m}<span>${state.tasks.filter(t=>t.who===m).length} tasks</span></div>`).join("");
+  $("#main").innerHTML=`<h1>Members</h1>`+memberList.map(m=>`<div class="mem">${avatar(m.fullName)}${esc(m.fullName)}<span>${state.tasks.filter(t=>t.whoId===m.id).length} tasks</span></div>`).join("");
 }
 function render(){
   document.querySelectorAll(".nav[data-view]").forEach(b=>b.classList.toggle("on",b.dataset.view===state.view));
@@ -83,28 +96,34 @@ function render(){
 
 // ---------- Create / edit dialog ----------
 function taskDialog(id){
-  const t=id?state.tasks.find(x=>x.id===id):{who:members[0],title:"",desc:"",pri:"Medium",due:"2025-12-01",st:"To Do"};
+  const t=id?state.tasks.find(x=>x.id===id):{whoId:me.id,title:"",desc:"",pri:"Medium",due:new Date(Date.now()+7*864e5).toISOString().slice(0,10),st:"To Do"};
   const opt=(arr,v)=>arr.map(a=>`<option ${a===v?"selected":""}>${a}</option>`).join("");
+  const memberOpt=memberList.map(m=>`<option value="${m.id}" ${m.id===t.whoId?"selected":""}>${esc(m.fullName)}</option>`).join("");
   const d=$("#dlg");
   d.innerHTML=`<h2>${id?"Edit Task":"Create Task"}</h2>
   <label for="f-title">Title</label><input id="f-title" value="${esc(t.title)}">
   <label for="f-desc">Description</label><input id="f-desc" value="${esc(t.desc)}">
-  <label for="f-who">Assigned member</label><select id="f-who">${opt(members,t.who)}</select>
+  <label for="f-who">Assigned member</label><select id="f-who">${memberOpt}</select>
   <div class="two"><div><label for="f-pri">Priority</label><select id="f-pri">${opt(["Critical","High","Medium","Low"],t.pri)}</select></div>
   <div><label for="f-st">Status</label><select id="f-st">${opt(STATUS,t.st)}</select></div></div>
   <label for="f-due">Due date</label><input id="f-due" type="date" value="${t.due}">
   <p id="err" style="color:var(--red);font-size:.85rem;margin-top:10px"></p>
   <div class="foot"><button class="ghost" value="x">Cancel</button><button class="create" id="save">${id?"Save changes":"Create task"}</button></div>`;
   d.showModal();
-  d.onclick=e=>{
+  d.onclick=async e=>{
     if(e.target.value==="x")d.close();
     if(e.target.id==="save"){
       const title=$("#f-title").value.trim(),due=$("#f-due").value;
       if(!title)return $("#err").textContent="Enter a title for the task.";
       if(!due)return $("#err").textContent="Pick a due date.";
-      const data={title,desc:$("#f-desc").value.trim(),who:$("#f-who").value,pri:$("#f-pri").value,st:$("#f-st").value,due};
-      if(id)Object.assign(t,data);else state.tasks.unshift({id:state.nextId++,...data});
-      d.close();toast(id?"Task updated":"Task created");render();
+      const selectedStatus=$("#f-st").value;
+      const body={title,description:$("#f-desc").value.trim(),assignedTo:+$("#f-who").value,priority:$("#f-pri").value,status:selectedStatus==="To Do"?"Pending":selectedStatus,dueDate:due};
+      const btn=e.target;btn.disabled=true;
+      try{
+        const saved=fromApi(await api(id?`/tasks/${id}`:"/tasks",{method:id?"PUT":"POST",body}));
+        if(id)state.tasks=state.tasks.map(x=>x.id===id?saved:x);else state.tasks.unshift(saved);
+        d.close();toast(id?"Task updated":"Task created");render();
+      }catch(err){$("#err").textContent=err.message;btn.disabled=false}
     }
   };
 }
@@ -114,10 +133,23 @@ function askDelete(id){
   const t=state.tasks.find(x=>x.id===id),d=$("#dlg");
   d.innerHTML=`<h2>Delete task?</h2><p>"${esc(t.title)}" will be removed from the list.</p><div class="foot"><button class="ghost" value="x">Cancel</button><button class="create" id="confirm-del">Delete task</button></div>`;
   d.showModal();
-  d.onclick=e=>{
+  d.onclick=async e=>{
     if(e.target.value==="x")d.close();
-    if(e.target.id==="confirm-del"){state.tasks=state.tasks.filter(x=>x!==t);d.close();toast("Task deleted");render()}
+    if(e.target.id==="confirm-del"){
+      try{await api(`/tasks/${id}`,{method:"DELETE"});state.tasks=state.tasks.filter(x=>x.id!==id);d.close();toast("Task deleted");render()}
+      catch(err){d.close();toast(err.message)}
+    }
   };
+}
+
+// ---------- Click the status pill to move To Do -> In Progress -> Completed ----------
+async function cycleStatus(id){
+  const t=state.tasks.find(x=>x.id===id);if(!t)return;
+  const next=STATUS[(STATUS.indexOf(t.st)+1)%3];
+  try{
+    const saved=fromApi(await api(`/tasks/${id}/status`,{method:"PATCH",body:{status:next==="To Do"?"Pending":next}}));
+    state.tasks=state.tasks.map(x=>x.id===id?saved:x);toast(`Marked ${next.toLowerCase()}`);render();
+  }catch(err){toast(err.message)}
 }
 
 // ---------- Events ----------
@@ -128,7 +160,7 @@ document.addEventListener("click",e=>{
   else if(d.page){state.page=+d.page;render()}
   else if(d.edit)taskDialog(+d.edit);
   else if(d.del)askDelete(+d.del);
-  else if(d.cycle){const t=state.tasks.find(x=>x.id==d.cycle);t.st=STATUS[(STATUS.indexOf(t.st)+1)%3];toast(`Marked ${t.st.toLowerCase()}`);render()}
+   else if(d.cycle)cycleStatus(+d.cycle);
   else if(b.id==="new")taskDialog();
   else if(b.id==="out")signOut();
 });
@@ -149,7 +181,7 @@ function setMode(isSignup){
 tabs.forEach(t=>t.addEventListener("click",()=>setMode(t.dataset.mode==="signup")));
 function lock(on){document.body.classList.toggle("locked",on);if(on)setTimeout(()=>$("#si-email").focus(),50)}
 function signOut(){
-  setUser(null);
+  setToken(null);me=null;state.tasks=[];memberList=[];members=[];
   playSplash(()=>toast("You have been signed out"));
   // swap to the login page only once the splash fully covers the screen
   setTimeout(()=>{
@@ -159,19 +191,43 @@ function signOut(){
     setMode(false);lock(true);
   },750);
 }
-function enter(email,msg){setUser(email);state.view="home";lock(false);render();toast(msg)}
+async function enter(auth,msg){
+  setToken(auth.token);me=auth.user;
+  await loadData();
+  state.view="home";lock(false);render();toast(msg);
+}
+async function submitAuth(btn,errEl,path,body,msg){
+  if(btn.disabled)return;
+  btn.disabled=true;errEl.textContent="";
+  try{const auth=await api(path,{method:"POST",body});await enter(auth,msg(auth.user))}
+  catch(e){errEl.textContent=e.message;setToken(null)}
+  finally{btn.disabled=false}
+}
+async function submitRegistration(btn,errEl,body){
+  if(btn.disabled)return;
+  btn.disabled=true;errEl.textContent="";
+  try{
+    await api("/auth/register",{method:"POST",body});
+    $("#si-email").value=body.email;
+    $("#si-pass").value="";
+    $("#su-pass").value="";
+    setMode(false);
+    $("#si-err").textContent="Account created. Please log in.";
+  }catch(e){errEl.textContent=e.message}
+  finally{btn.disabled=false}
+}
 function doSignin(){
   const email=$("#si-email").value.trim(),pass=$("#si-pass").value,err=$("#si-err");
   if(!email)return err.textContent="Enter your email.";
   if(!pass)return err.textContent="Enter your password.";
-  err.textContent="";enter(email,"Logged in as "+email);
+  submitAuth($("#signin-btn"),err,"/auth/login",{email,password:pass},u=>"Logged in as "+u.email);
 }
 function doSignup(){
   const name=$("#su-name").value.trim(),email=$("#su-email").value.trim(),pass=$("#su-pass").value,err=$("#su-err");
   if(!name)return err.textContent="Enter your full name.";
   if(!email)return err.textContent="Enter your email.";
-  if(!pass)return err.textContent="Create a password.";
-  err.textContent="";enter(email,"Welcome to StayPulse, "+name.split(" ")[0]);
+  if(pass.length<8)return err.textContent="Password must be at least 8 characters.";
+  submitRegistration($("#signup-btn"),err,{fullName:name,email,password:pass});
 }
 // click + Enter (not form "submit", which some previews block)
 $("#signin-btn").addEventListener("click",doSignin);
@@ -198,7 +254,13 @@ function forgotDialog(prefill){
 }
 document.querySelectorAll("[data-forgot]").forEach(b=>b.addEventListener("click",()=>forgotDialog($("#"+b.dataset.forgot).value.trim())));
 
-lock(!getUser());
+// On page load: if a saved token is still valid, skip the login page.
+async function boot(){
+  if(!getToken())return lock(true);
+  try{const r=await api("/auth/me");me=r.user;await loadData();lock(false);render()}
+  catch(e){setToken(null);lock(true)}
+}
+boot();
 
 // ---------- Splash: shows on every load/refresh ----------
 const splash=$("#splash"),cv=$("#flow"),cx=cv.getContext("2d");

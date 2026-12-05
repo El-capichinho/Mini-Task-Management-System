@@ -2,9 +2,9 @@ const jwt = require("jsonwebtoken");
 
 function requiredAuth(req,res,next){
     const header = req.headers.authorization||"";
-    const [scheme,token] = header.split(" ");
+    const [scheme,token] = header.trim().split(/\s+/);
 
-    if (scheme !== "bearer"|| !token) {
+    if (!token || scheme.toLowerCase() !== "bearer") {
         return res.status(401).json({error: "Login required"});
     }
     try{

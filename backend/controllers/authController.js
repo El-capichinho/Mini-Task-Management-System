@@ -34,13 +34,12 @@ async function register(req, res, next) {
         }
 
         const passwordHash = await bcrypt.hash(password, 10);
-        const [result] = await db.query(
+        await db.query(
             "INSERT INTO users (full_name, email, password_hash) VALUES (?, ?, ?)",
             [fullName, email, passwordHash]
         );
 
-        const user = { user_id: result.insertId, full_name: fullName, email };
-        return res.status(201).json({ token: signToken(user), user: publicUser(user) });
+        return res.status(201).json({ message: "Account created. Please log in." });
     } catch (error) {
         if (error.code === "ER_DUP_ENTRY") {
             return res.status(400).json({ error: "An account with that email already exists." });
